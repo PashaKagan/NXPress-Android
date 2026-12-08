@@ -3,6 +3,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/subtle"
@@ -34,6 +35,9 @@ import (
 
 //go:embed webshim/shim.js
 var shimScript []byte
+
+//go:embed webshim/mobile.css
+var mobileStyle []byte
 
 type webServer struct {
 	app   *App
@@ -123,6 +127,11 @@ func (s *webServer) handler() http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Write(shimScript)
 	})
+	mux.HandleFunc("/__nx/mobile.css", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/css; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write(mobileStyle)
+	})
 	mux.HandleFunc("/__nx/rpc/", s.rpc)
 	mux.HandleFunc("/__nx/events", s.events)
 	mux.HandleFunc("/__nx/dialog", s.dialogResult)
@@ -138,6 +147,8 @@ func (s *webServer) handler() http.Handler {
 		}
 		// the shim is there before the script of the page asks for window.go
 		page = head.ReplaceAll(page, []byte(`$0<script src="/__nx/shim.js"></script>`))
+		// the styles for a phone come after the ones of the page, to win where they meet
+		page = bytes.Replace(page, []byte("</head>"), []byte(`<link rel="stylesheet" href="/__nx/mobile.css"></head>`), 1)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		w.Write(page)

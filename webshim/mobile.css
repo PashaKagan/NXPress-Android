@@ -1,0 +1,45 @@
+/* The page of NXPress on a phone: the menu goes along the top, and the work and its settings
+   follow one under the other. Added to style.css, which stays as it is. */
+@media (max-width: 760px) {
+  html, body { height: auto; min-height: 100%; }
+  body { display: block; -webkit-text-size-adjust: 100%; }
+  main { display: block; min-height: 0; }
+
+  /* the menu: a row of tiles, the settings at its end */
+  nav {
+    width: auto; flex-direction: row; align-items: center; gap: 6px; overflow-x: auto; overflow-y: hidden;
+    border-right: 0; border-bottom: 1px solid var(--line); padding: 8px 10px;
+    position: sticky; top: 0; z-index: 20; scrollbar-width: none;
+  }
+  nav::-webkit-scrollbar { display: none; }
+  #modes { display: flex; flex-direction: row; gap: 6px; flex: none; }
+  nav .group, nav button > span:not(.tile), nav .side-keys, .side-item b, nav button small { display: none !important; }
+  nav button { padding: 4px !important; justify-content: center; flex: none; }
+  nav .tile { width: 40px; height: 40px; border-radius: 11px; }
+  .side-foot { display: flex; flex-direction: row; gap: 6px; flex: none; margin: 0 0 0 4px; padding: 0 0 0 10px; border-left: 1px solid var(--line); border-top: 0; }
+  nav .side-unofficial { display: none; }
+
+  /* the work and the settings, one under the other */
+  #work { width: auto; min-width: 0; overflow: visible; }
+  aside { width: auto; border-left: 0; border-top: 1px solid var(--line); overflow: visible; padding: 16px 14px; }
+  .page-head, .actions, .toolbar { padding-left: 14px; padding-right: 14px; }
+  #drop { margin: 10px 14px; }
+  h1 { font-size: 20px; }
+
+  /* touch: bigger things to press */
+  button { min-height: 40px; }
+  button.icon, button.quiet.icon { min-width: 40px; }
+  input[type=checkbox], input[type=radio] { width: 20px; height: 20px; }
+  input[type=range] { min-height: 32px; }
+  .pref-columns { grid-template-columns: minmax(0, 1fr); }
+  #preferences .pref-page { max-width: none; padding-left: 14px; padding-right: 14px; }
+
+  /* a setting with a switch of choices: the choices go under the words */
+  .pref-item:has(> .segmented) { flex-wrap: wrap; }
+  .pref-item:has(> .segmented) > .pref-text { flex: 1 1 100%; }
+  .pref-item > .segmented { width: 100%; }
+  .pref-item > .segmented > button { flex: 1; }
+
+  /* no dragging on a phone: the choice of files is the way */
+  #drop .big, #drop .drop-or { }
+}

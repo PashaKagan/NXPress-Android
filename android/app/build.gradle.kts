@@ -10,8 +10,10 @@ android {
         applicationId = "app.nxpress"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1-test"
+        // every build is newer than the one before it, so Android installs it over the old one
+        val build = (System.getenv("VERSION_CODE") ?: "1").toInt()
+        versionCode = build
+        versionName = "0.2-test$build"
         ndk { abiFilters += "arm64-v8a" }
     }
     packaging {

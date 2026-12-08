@@ -42,4 +42,30 @@
 
   /* no dragging on a phone: the choice of files is the way */
   #drop .big, #drop .drop-or { }
+
+  /* the list of files, a card for each: the name takes the whole width and the rest goes under it,
+     so a long note in one column cannot squeeze the name to a letter wide */
+  table#files:not(.grid), table#files:not(.grid) tbody { display: block; width: 100%; }
+  table#files:not(.grid) thead { display: block; }
+  table#files:not(.grid) thead tr { display: flex; flex-wrap: wrap; padding: 0 4px; }
+  table#files:not(.grid) thead th { display: block; flex: 0 1 auto; padding: 8px; }
+  table#files:not(.grid) thead th:first-child { flex: 1 1 auto; }
+  table#files:not(.grid) tbody tr { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); padding: 2px 0; }
+  table#files:not(.grid) tbody td { display: block; border: 0; padding: 6px 12px; min-width: 0; white-space: normal; }
+  table#files:not(.grid) td.name { flex: 1 1 100%; order: 1; }
+  table#files:not(.grid) td.size { order: 2; padding-top: 0; }
+  table#files:not(.grid) td.state { order: 3; flex: 1 1 0; padding-top: 0; overflow-wrap: anywhere; }
+  table#files:not(.grid) td.remove { order: 4; margin-left: auto; padding-top: 0; }
+  .grid-box, #files { max-width: 100%; }
+
+  /* a card of a NUP: the icon smaller, the packages one under the other */
+  .file-card:has(.nup-packages) { max-width: none; }
+  .file-card.has-icon { grid-template-columns: 48px minmax(0, 1fr); column-gap: 10px; }
+  .file-card .nup-icon { width: 48px; height: 48px; }
+  .nup-packages li > .who { flex: 1 1 100%; }
+  .nup-packages .stats { flex: 1 1 100%; margin-left: 0; justify-content: space-between; gap: 6px; }
+  .nup-packages .stat { min-width: 0; flex: 1; white-space: normal; }
+
+  /* the cards of the grid view: two to a row */
+  table.grid tbody { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; padding: 10px; }
 }

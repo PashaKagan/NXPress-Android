@@ -1,0 +1,58 @@
+name: Android APK
+
+on:
+  push:
+    branches: [android-cli, main]
+    paths: ['android/**', 'internal/**', 'cmd/**', 'go.mod', '.github/workflows/android-apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Build the program for Android
+        run: |
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
+          GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -trimpath \
+            -ldflags="-s -w -X main.version=android-${GITHUB_SHA::7}" \
+            -o android/app/src/main/jniLibs/arm64-v8a/libnxpress.so ./cmd/nxpress-cli
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build the APK
+        working-directory: android
+        run: gradle --no-daemon assembleDebug
+
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk NXPress-Android-test.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NXPress-Android-test
+          path: NXPress-Android-test.apk
+
+      - name: Publish a test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="test-${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" NXPress-Android-test.apk \
+            --prerelease --title "Android test build $tag" \
+            --notes "Debug-signed test APK from ${GITHUB_SHA::7}. Sideload only." \
+            --target "$GITHUB_SHA"

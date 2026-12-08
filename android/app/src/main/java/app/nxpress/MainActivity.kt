@@ -34,7 +34,7 @@ class MainActivity : Activity() {
     private val panel = Color.parseColor("#181b21")
     private val raised = Color.parseColor("#1f232a")
     private val line = Color.parseColor("#2c313a")
-    private val text = Color.parseColor("#e9ecf1")
+    private val ink = Color.parseColor("#e9ecf1")
     private val muted = Color.parseColor("#98a0ad")
     private val accent = Color.parseColor("#3db7ea")
     private val accentText = Color.parseColor("#061018")
@@ -89,7 +89,7 @@ class MainActivity : Activity() {
     }
 
     private fun pathView() = TextView(this).apply {
-        setTextColor(text); textSize = 13.5f; setSingleLine(); ellipsize = TextUtils.TruncateAt.MIDDLE
+        setTextColor(ink); textSize = 13.5f; setSingleLine(); ellipsize = TextUtils.TruncateAt.MIDDLE
         background = box(raised, line, 6); setPadding(dp(10), dp(11), dp(10), dp(11))
         layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
     }
@@ -116,7 +116,7 @@ class MainActivity : Activity() {
 
         // header
         val title = TextView(this).apply {
-            this.text = "NXPress"; setTextColor(text); textSize = 24f; typeface = Typeface.DEFAULT_BOLD
+            this.text = "NXPress"; setTextColor(ink); textSize = 24f; typeface = Typeface.DEFAULT_BOLD
         }
         val subtitle = TextView(this).apply { this.text = "NSP and XCI to NSZ and XCZ"; setTextColor(muted); textSize = 12.5f }
         val header = LinearLayout(this).apply {
@@ -190,7 +190,7 @@ class MainActivity : Activity() {
 
         // log
         log = TextView(this).apply {
-            typeface = Typeface.MONOSPACE; textSize = 11f; setTextColor(text); setTextIsSelectable(true)
+            typeface = Typeface.MONOSPACE; textSize = 11f; setTextColor(ink); setTextIsSelectable(true)
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
         scroll = ScrollView(this).apply { background = box(raised); addView(log) }

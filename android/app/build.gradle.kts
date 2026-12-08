@@ -16,6 +16,20 @@ android {
         versionName = "0.2-test$build"
         ndk { abiFilters += "arm64-v8a" }
     }
+    signingConfigs {
+        // the key of the workflow, the same for every build (see .github/workflows/android-apk.yml)
+        System.getenv("NX_KEYSTORE")?.let { path ->
+            create("nx") {
+                storeFile = file(path.replaceFirst("~", System.getProperty("user.home")))
+                storePassword = "nxpress-test"
+                keyAlias = "nxpress"
+                keyPassword = "nxpress-test"
+            }
+        }
+    }
+    buildTypes {
+        getByName("debug") { signingConfigs.findByName("nx")?.let { signingConfig = it } }
+    }
     packaging {
         // the Go program must sit on disk to be run
         jniLibs { useLegacyPackaging = true }

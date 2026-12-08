@@ -40,13 +40,24 @@ jobs:
       - name: Signing key
         uses: actions/cache@v4
         with:
-          path: ~/.android/debug.keystore
-          key: nxpress-signing-key-v1
+          path: ~/nx-signing
+          key: nxpress-signing-key-v2
+
+      - name: Make the signing key if there is none
+        run: |
+          mkdir -p ~/nx-signing
+          if [ ! -f ~/nx-signing/nxpress.jks ]; then
+            keytool -genkeypair -keystore ~/nx-signing/nxpress.jks -alias nxpress \
+              -keyalg RSA -keysize 2048 -validity 36500 \
+              -storepass nxpress-test -keypass nxpress-test \
+              -dname "CN=NXPress Android test"
+          fi
 
       - name: Build the APK
         working-directory: android
         env:
           VERSION_CODE: ${{ github.run_number }}
+          NX_KEYSTORE: ~/nx-signing/nxpress.jks
         run: gradle --no-daemon assembleDebug
 
       - name: Name the APK

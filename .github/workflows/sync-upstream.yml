@@ -1,0 +1,66 @@
+name: Sync with upstream
+
+# Once a week (and when asked), the new versions of DeLFuS77/NXPress are merged into a branch of
+# this fork and offered in a pull request to android-cli. When the merge has conflicts, or the
+# pull request cannot be made, an issue tells what to do.
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      UPSTREAM: https://github.com/DeLFuS77/NXPress.git
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: android-cli
+          fetch-depth: 0
+
+      - name: Merge the new versions of upstream
+        id: merge
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git remote add upstream "$UPSTREAM"
+          git fetch -q upstream main
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "state=current" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ -n "$(gh pr list --head upstream-sync --state open --json number -q '.[0].number')" ]; then
+            echo "state=open" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          git checkout -q -B upstream-sync
+          if git merge --no-edit upstream/main -m "Merge upstream $(git rev-parse --short upstream/main)"; then
+            echo "state=merged" >> "$GITHUB_OUTPUT"
+          else
+            git merge --abort
+            echo "state=conflict" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open a pull request
+        if: steps.merge.outputs.state == 'merged'
+        run: |
+          if git push -f origin upstream-sync \
+            && gh pr create --base android-cli --head upstream-sync \
+              --title "Merge the new version of upstream" \
+              --body "The new commits of DeLFuS77/NXPress main, merged into android-cli. The tests of the workflow of the APK run on the merge."; then
+            exit 0
+          fi
+          gh issue create --title "Upstream has a new version" \
+            --body "The merge is on the branch upstream-sync (or could not be pushed: a change of a workflow file needs a push by hand). Open https://github.com/${GITHUB_REPOSITORY}/compare/android-cli...upstream-sync"
+
+      - name: Tell about a conflict
+        if: steps.merge.outputs.state == 'conflict'
+        run: |
+          gh issue create --title "Upstream has a new version that conflicts" \
+            --body "DeLFuS77/NXPress main cannot be merged into android-cli without help. Ask Claude to merge it: it names the files in conflict."

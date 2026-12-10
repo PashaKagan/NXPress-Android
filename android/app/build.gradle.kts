@@ -21,9 +21,12 @@ android {
         System.getenv("NX_KEYSTORE")?.let { path ->
             create("nx") {
                 storeFile = file(path.replaceFirst("~", System.getProperty("user.home")))
-                storePassword = "nxpress-test"
+                // the password of a key kept in the secrets of the repository, or the one of the
+                // key the workflow makes when there is none
+                val password = System.getenv("NX_KEYSTORE_PASSWORD")?.takeIf { it.isNotEmpty() } ?: "nxpress-test"
+                storePassword = password
                 keyAlias = "nxpress"
-                keyPassword = "nxpress-test"
+                keyPassword = password
             }
         }
     }

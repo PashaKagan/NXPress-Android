@@ -1,17 +1,17 @@
 "use strict";
 
-const modes = ["compress", "decompress", "recompress", "trim", "verify", "convert", "split", "unpack", "pack", "info", "fat32", "rename"];
+const modes = ["compress", "decompress", "recompress", "trim", "verify", "convert", "split", "unpack", "firmware", "pack", "info", "fat32", "rename"];
 // the menu, by what the modes are for
 const groups = [
   ["groupSpace", ["compress", "decompress", "recompress", "trim"]],
-  ["groupOrganize", ["pack", "split", "unpack", "fat32", "convert", "rename"]],
+  ["groupOrganize", ["pack", "split", "unpack", "firmware", "fat32", "convert", "rename"]],
   ["groupCheck", ["verify", "info"]],
 ];
 // what each mode takes, to show it; Compress with Optimize for install takes what --optimize takes
 const takesOptimize = "NSP NSZ XCI XCZ";
 const takesShown = {
   compress: "NSP XCI", decompress: "NSZ XCZ NUP NX", recompress: "NSZ XCZ", trim: "XCI NSP/NSZ:takesUpdates", verify: "NSP NSZ XCI XCZ NUP NX :takesCode", convert: "XCI XCZ",
-  split: "NSP NSZ XCI XCZ", unpack: "NSP NSZ XCI XCZ NUP", pack: "NSP NSZ XCI XCZ :takesDumps", info: "NSP NSZ XCI XCZ NUP NX", fat32: "NSP NSZ XCI XCZ NUP NX", rename: "NSP NSZ XCI XCZ NUP",
+  split: "NSP NSZ XCI XCZ", unpack: "NSP NSZ XCI XCZ NUP", firmware: "ZIP", pack: "NSP NSZ XCI XCZ :takesDumps", info: "NSP NSZ XCI XCZ NUP NX", fat32: "NSP NSZ XCI XCZ NUP NX", rename: "NSP NSZ XCI XCZ NUP",
 };
 
 // a NUP holds its game decrypted: it is read and verified without keys
@@ -46,6 +46,7 @@ const icons = {
   convert: '<path d="M4 8h13m0 0-3-3m3 3-3 3M20 16H7m0 0 3-3m-3 3 3 3"/>',
   split: '<path d="M12 3v7m0 0-6 6v5m6-11 6 6v5"/>',
   unpack: '<path d="M3 8.5V18a1.5 1.5 0 0 0 1.5 1.5h15A1.5 1.5 0 0 0 21 18v-7.5a1.5 1.5 0 0 0-1.5-1.5h-7L10.5 6.5h-6A1.5 1.5 0 0 0 3 8z"/><path d="M12 11.5v5m0 0-2-2m2 2 2-2"/>',
+  firmware: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3m3-3v3m3-3v3M9 18v3m3-3v3m3-3v3M3 9h3m-3 3h3m-3 3h3m12-6h3m-3 3h3m-3 3h3"/>',
   pack: '<path d="m3 7 9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7M12 11v10"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
   fat32: '<path d="M7 3h7l4 4v14H7z"/><path d="M10 6v3m3-3v3"/>',
@@ -2207,7 +2208,7 @@ function addLog(line) {
 
 // the works whose files at once change while they go on, and the ones that share a total of
 // threads among their files, the biggest first, which changes too
-const liveFiles = ["compress", "decompress", "recompress", "trim", "verify", "convert", "split", "unpack", "fat32"];
+const liveFiles = ["compress", "decompress", "recompress", "trim", "verify", "convert", "split", "unpack", "firmware", "fat32"];
 const liveThreads = ["compress", "recompress"];
 // the works that share a total of threads: Compress and Recompress, and the estimate of Compress;
 // the others take the files at once alone, Auto being one at a time

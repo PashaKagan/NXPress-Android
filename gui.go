@@ -999,6 +999,8 @@ func (a *App) requestOptions(request Request) jobs.Options {
 		o.SplitParts = request.SplitParts
 	case "unpack":
 		o.Unpack = true
+	case "firmware":
+		o.Firmware = true
 	case "info":
 		o.Info = true
 		if request.Published {

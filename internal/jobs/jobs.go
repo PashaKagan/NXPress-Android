@@ -42,7 +42,9 @@ var Takes = map[string][]string{
 	"split": {".nsp", ".nsz", ".xci", ".xcz", ".nup", emulatorSplit},
 	// the contents of a game taken out in a folder
 	"unpack": {".nsp", ".nsz", ".xci", ".xcz", ".nup", emulatorSplit},
-	"info":  {".nsp", ".nsz", ".xci", ".xcz", ".nup", ".nx", emulatorSplit},
+	// a firmware .zip (or its folder of NCA files) made decrypted
+	"firmware": {".zip"},
+	"info":     {".nsp", ".nsz", ".xci", ".xcz", ".nup", ".nx", emulatorSplit},
 	// the NUP files whose metadata is counted from 0
 	"fixmeta": {".nup"},
 	// the NUP files without an icon
@@ -670,6 +672,8 @@ func doJob(ctx context.Context, action string, path string, o Options, threads i
 		return split(ctx, path, o, out)
 	case "unpack":
 		return unpackContents(ctx, path, o, threads, out)
+	case "firmware":
+		return firmwareDecrypt(ctx, path, o, out)
 	case "info":
 		note, err := info(path, o.Versions, out)
 		return "", note, err

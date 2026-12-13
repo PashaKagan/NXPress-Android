@@ -139,6 +139,12 @@ func changedByTool(ctx context.Context, o Options, files []string, out Output) (
 		}
 		check, err := switchfs.VerifyFile(ctx, file, out.Progress(file, "Verifying"))
 		if err != nil {
+			// an NCA with no hash tree to check (many a tool rewrites, and merged games have them)
+			// is not shown damaged: it is taken as changed by a tool, as an emulator takes it
+			if strings.Contains(err.Error(), "does not match its content ID") && strings.Contains(err.Error(), "it cannot be checked further") {
+				changed++
+				continue
+			}
 			return 0, fmt.Errorf("%s: %w", filepath.Base(file), err)
 		}
 		cache.Checked.Keep(file, modifiedNote(check))

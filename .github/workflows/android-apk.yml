@@ -25,8 +25,12 @@ jobs:
       - name: Build the program for Android
         run: |
           mkdir -p android/app/src/main/jniLibs/arm64-v8a
-          GOOS=android GOARCH=arm64 CGO_ENABLED=0 go build -trimpath \
-            -ldflags="-s -w -X main.version=android-${GITHUB_SHA::7}" \
+          # cgo on, with the clang of the NDK: the NUP and .nx writer is C++ (internal/optimize/native)
+          NDK="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_ROOT}}"
+          BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CC="$BIN/aarch64-linux-android24-clang" CXX="$BIN/aarch64-linux-android24-clang++"
+          GOOS=android GOARCH=arm64 CGO_ENABLED=1 go build -trimpath \
+            -ldflags="-s -w -X main.version=android-${GITHUB_SHA::7} -extldflags=-static-libstdc++" \
             -o android/app/src/main/jniLibs/arm64-v8a/libnxpress.so .
 
       - uses: actions/setup-java@v4

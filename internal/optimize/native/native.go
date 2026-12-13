@@ -10,7 +10,7 @@ package native
 #cgo CFLAGS: -O2
 #cgo CXXFLAGS: -std=c++20 -O2
 #cgo windows LDFLAGS: -static
-#cgo linux LDFLAGS: -lpthread
+#cgo linux,!android LDFLAGS: -lpthread
 #include <stdlib.h>
 #include "bridge.h"
 */

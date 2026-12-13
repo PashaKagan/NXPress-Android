@@ -49,7 +49,7 @@ func TestFirmwareZip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if result.Files != 3 || len(result.Notes) != 1 {
+	if result.Files != 3 || len(result.Notes) != 2 {
 		t.Fatalf("files %d, notes %v", result.Files, result.Notes)
 	}
 	// the files of the .dnsp
@@ -75,12 +75,13 @@ func TestFirmwareZip(t *testing.T) {
 			t.Errorf("%s differs between the .zip and the .dnsp", zf.Name)
 		}
 	}
-	if !bytes.Equal(got["cccc.nca"], decrypted) {
-		t.Error("an NCA already decrypted was changed")
+	// an NCA already decrypted keeps its sections, and its header becomes a DNCA
+	if c := got["cccc.nca"]; string(c[0x200:0x204]) != "DNCA" || !bytes.Equal(c[0xC00:], decrypted[0xC00:]) {
+		t.Error("an NCA already decrypted was not kept")
 	}
 	// the program NCA: header in the clear, sections plain, marked not encrypted, hashes right
 	out := got["aaaa.nca"]
-	if len(out) != len(program) || string(out[0x200:0x204]) != "NCA3" {
+	if len(out) != len(program) || string(out[0x200:0x204]) != "DNCA" {
 		t.Fatalf("header of the program NCA: %d bytes, magic %q", len(out), out[0x200:0x204])
 	}
 	for i, s := range []testSection{exe, rom} {

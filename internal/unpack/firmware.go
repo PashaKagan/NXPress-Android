@@ -76,6 +76,7 @@ func Firmware(ctx context.Context, source string, out string, keys Keys, progres
 	}
 
 	plain := make([]string, len(list))
+	titles := map[uint64]bool{}
 	already := 0
 	for i, f := range list {
 		if err := ctx.Err(); err != nil {
@@ -91,7 +92,7 @@ func Firmware(ctx context.Context, source string, out string, keys Keys, progres
 			in.Close()
 			return result, err
 		}
-		was, err := decryptNca(ctx, in, f.size, dst, headerKey, keys, func(n int64) { tell(n, f.name) })
+		was, title, err := decryptNca(ctx, in, f.size, dst, headerKey, keys, func(n int64) { tell(n, f.name) })
 		in.Close()
 		if cerr := dst.Close(); err == nil {
 			err = cerr
@@ -102,10 +103,16 @@ func Firmware(ctx context.Context, source string, out string, keys Keys, progres
 		if !was {
 			already++
 		}
+		titles[title] = true
 		plain[i] = target
 	}
 	if already > 0 {
 		result.Notes = append(result.Notes, fmt.Sprintf("%d NCA files were already decrypted", already))
+	}
+
+	// the SystemUpdate meta and the version title: without them NxEmu does not take it as a firmware
+	if !titles[0x0100000000000816] || !titles[0x0100000000000809] {
+		result.Notes = append(result.Notes, "this does not look like a whole firmware: its SystemUpdate meta or its version title is missing")
 	}
 
 	base := strings.TrimSuffix(filepath.Base(source), filepath.Ext(source))
@@ -199,29 +206,33 @@ func freeName(folder, base, ext string) string {
 // decryptNca writes the NCA read from in, of size bytes, decrypted: its header, in the clear,
 // and each AES-CTR section as plain data, marked as not encrypted. It tells whether it had to
 // decrypt (false: the NCA was already in the clear and is copied as it is).
-func decryptNca(ctx context.Context, in io.Reader, size int64, dst io.Writer, headerKey []byte, keys Keys, step func(int64)) (bool, error) {
+func decryptNca(ctx context.Context, in io.Reader, size int64, dst io.Writer, headerKey []byte, keys Keys, step func(int64)) (bool, uint64, error) {
 	if size < 0xC00 {
-		return false, errors.New("not an NCA: it is too small")
+		return false, 0, errors.New("not an NCA: it is too small")
 	}
 	enc := make([]byte, 0xC00)
 	if _, err := io.ReadFull(in, enc); err != nil {
-		return false, err
+		return false, 0, err
 	}
-	if string(enc[0x200:0x204]) == "NCA3" {
-		// already decrypted
-		if _, err := dst.Write(enc); err != nil {
-			return false, err
+	if m := string(enc[0x200:0x204]); m == "NCA3" || m == "DNCA" {
+		// already decrypted (a DNCA, or the plain NCA3 of hactool --plaintext): its header is
+		// made a DNCA, the sections as they are
+		raw := append([]byte(nil), enc...)
+		title := binary.LittleEndian.Uint64(raw[0x210:])
+		markPlain(raw)
+		if _, err := dst.Write(raw); err != nil {
+			return false, title, err
 		}
-		n, err := copyContext(ctx, dst, in, size-0xC00, step)
 		step(0xC00)
-		_ = n
-		return false, err
+		_, err := copyContext(ctx, dst, in, size-0xC00, step)
+		return false, title, err
 	}
 	h, err := readHeader(headerKey, enc)
 	if err != nil {
-		return false, err
+		return false, 0, err
 	}
 	raw := h.raw
+	title := h.titleID
 	type run struct {
 		start, end uint64
 		upper      []byte
@@ -242,17 +253,17 @@ func decryptNca(ctx context.Context, in io.Reader, size int64, dst io.Writer, he
 			continue // not encrypted
 		case 3, 5:
 		default:
-			return false, fmt.Errorf("a section with encryption %d cannot be decrypted", fs[4])
+			return false, title, fmt.Errorf("a section with encryption %d cannot be decrypted", fs[4])
 		}
 		if binary.LittleEndian.Uint16(fs[0x170:]) != 0 {
-			return false, errors.New("a sparse section cannot be decrypted")
+			return false, title, errors.New("a sparse section cannot be decrypted")
 		}
 		if block == nil {
 			if key, err = sectionKey(keys, h, nil); err != nil {
-				return false, err
+				return false, title, err
 			}
 			if block, err = aes.NewCipher(key); err != nil {
-				return false, err
+				return false, title, err
 			}
 		}
 		upper := make([]byte, 8)
@@ -260,37 +271,35 @@ func decryptNca(ctx context.Context, in io.Reader, size int64, dst io.Writer, he
 			upper[j] = fs[0x147-j]
 		}
 		if start < 0xC00 || end > uint64(size) {
-			return false, errors.New("a section is outside the file")
+			return false, title, errors.New("a section is outside the file")
 		}
 		runs = append(runs, run{start, end, upper})
-		fs[4] = 1
-		digest := sha256.Sum256(fs)
-		copy(raw[0x280+0x20*i:], digest[:])
 	}
+	markPlain(raw)
 	sort.Slice(runs, func(i, j int) bool { return runs[i].start < runs[j].start })
 	if _, err := dst.Write(raw); err != nil {
-		return false, err
+		return false, title, err
 	}
 	step(0xC00)
 	pos := uint64(0xC00)
 	for _, r := range runs {
 		if r.start < pos {
-			return false, errors.New("sections overlap")
+			return false, title, errors.New("sections overlap")
 		}
 		if _, err := copyContext(ctx, dst, in, int64(r.start-pos), step); err != nil {
-			return false, err
+			return false, title, err
 		}
 		counter := make([]byte, 16)
 		copy(counter, r.upper)
 		binary.BigEndian.PutUint64(counter[8:], r.start>>4)
 		stream := cipher.StreamReader{S: cipher.NewCTR(block, counter), R: io.LimitReader(in, int64(r.end-r.start))}
 		if _, err := copyContext(ctx, dst, stream, int64(r.end-r.start), step); err != nil {
-			return false, err
+			return false, title, err
 		}
 		pos = r.end
 	}
 	_, err = copyContext(ctx, dst, in, size-int64(pos), step)
-	return true, err
+	return true, title, err
 }
 
 // copyContext copies exactly n bytes, telling the steps, and stops when the context is done.
@@ -405,4 +414,20 @@ func appendFile(ctx context.Context, dst io.Writer, path string, step func(int64
 	}
 	_, err = copyContext(ctx, dst, r, info.Size(), step)
 	return err
+}
+
+// markPlain makes the header of an NCA the one of a decrypted NCA of NxEmu: the magic DNCA, no
+// encryption in any section, and the hash of each FS header made again.
+func markPlain(raw []byte) {
+	copy(raw[0x200:], "DNCA")
+	for i := 0; i < 4; i++ {
+		entry := raw[0x240+0x10*i:]
+		if binary.LittleEndian.Uint32(entry) == 0 && binary.LittleEndian.Uint32(entry[4:]) == 0 {
+			continue
+		}
+		fs := raw[0x400+0x200*i : 0x400+0x200*(i+1)]
+		fs[4] = 1
+		digest := sha256.Sum256(fs)
+		copy(raw[0x280+0x20*i:], digest[:])
+	}
 }

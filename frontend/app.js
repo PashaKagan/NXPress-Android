@@ -342,6 +342,13 @@ function renderCard(row) {
     warning.textContent = noteText(card.unsignedNote).replace(/^./, (c) => c.toUpperCase()).replace("--rebuild", "‑‑rebuild");
     element.append(warning);
   }
+  // a personalized ticket: the game may start only on the console it was dumped from
+  if (card.personalNote) {
+    const warning = document.createElement("p");
+    warning.className = "warning";
+    warning.textContent = noteText(card.personalNote).replace(/^./, (c) => c.toUpperCase());
+    element.append(warning);
+  }
   const facts = cardFacts(card);
   if (facts) element.append(facts);
   element.append(reportButton(row));
@@ -3261,6 +3268,7 @@ const templateFields = [
   ["{dlc_number}", "{DLC_NUMBER}", "fieldDlcNumber", "1"],
   ["{language}", "{LANGUAGE}", "fieldLanguage", "En,Ja,Fr,De"],
   ["{region}", "{REGION}", "fieldRegion", "World · Japan"],
+  ["{modified}", "{MODIFIED}", "fieldModified", "Modified"],
   ["{experimental}", "", "fieldExperimental", "NCZSECT2"],
 ];
 function fillFields() {

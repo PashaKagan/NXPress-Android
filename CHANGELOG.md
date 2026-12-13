@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.7.39
+
+### New
+
+- Rename has a {modified} field ({MODIFIED}), which writes Modified for files with NCAs not signed by Nintendo, as Switch Library Manager Web does. Thanks to @iManu900809 for the idea (#178)
+
+### Fixes
+
+- Game cards written by Compress, Decompress, Split and Combine have a header that tells their layout, and the hashes of their partitions and files, so tools that check XCI files no longer warn that the header does not match the contents. Thanks to @iManu900809 for reporting it (#177)
+
+## 1.7.38
+
+### New
+
+- Details say when a game brings a personal ticket, made for the console it was dumped from: the game may not start on another one
+
+### Fixes
+
+- The names and the version of updates and of eShop games are read from the file itself, with the ticket of its package
+- Stopping the making of a NUP waits for all its work to end
+
 ## 1.7.37
 
 ### New
